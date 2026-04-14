@@ -68,14 +68,37 @@ async function assignEmployee(empId, shiftId) {
   );
 }
 
-const crypto = require("crypto");
+// ---------------- USERS ----------------
 
-// USERS
 async function getUser(username) {
   return await db.collection("user").findOne({ user: username });
 }
 
-// SESSIONS
+// ---------------- LOGIN SECURITY ----------------
+
+async function incrementFailedAttempts(username) {
+  return await db.collection("user").updateOne(
+    { user: username },
+    { $inc: { failedAttempts: 1 } }
+  );
+}
+
+async function resetFailedAttempts(username) {
+  return await db.collection("user").updateOne(
+    { user: username },
+    { $set: { failedAttempts: 0 } }
+  );
+}
+
+async function lockAccount(username) {
+  return await db.collection("user").updateOne(
+    { user: username },
+    { $set: { locked: true } }
+  );
+}
+
+// ---------------- SESSIONS ----------------
+
 async function startSession(sessionData) {
   return await db.collection("session").insertOne(sessionData);
 }
@@ -95,9 +118,18 @@ async function updateSessionExpiry(key, newExpiry) {
   );
 }
 
+// ✅ REQUIRED FOR 2FA
+async function getAllSessions() {
+  return await db.collection("session").find().toArray();
+}
+
+// ---------------- LOGGING ----------------
+
 async function addLog(entry) {
   return await db.collection("security_log").insertOne(entry);
 }
+
+// ---------------- EXPORT ----------------
 
 module.exports = {
   connect,
@@ -110,9 +142,13 @@ module.exports = {
   getShiftsForEmployee,
   assignEmployee,
   getUser,
+  incrementFailedAttempts,
+  resetFailedAttempts,
+  lockAccount,
   startSession,
   getSession,
   deleteSession,
   updateSessionExpiry,
+  getAllSessions,
   addLog,
 };
